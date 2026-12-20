@@ -6,7 +6,8 @@ export function organLabel(o: string) {
   return o.replace("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-// Simple compatibility: exact-match blood type & organ. (Real crossmatching is far more complex.)
+// Simple compatibility: same organ, plus ABO/Rh donor-to-recipient compatibility (BLOOD_MAP).
+// Real crossmatching (HLA, antibodies) is far more complex.
 export function isCompatible(donor: { blood_type: string; organ: string }, recipient: { blood_type: string; organ_needed: string }) {
   if (donor.organ !== recipient.organ_needed) return false;
   return bloodCompatible(donor.blood_type, recipient.blood_type);

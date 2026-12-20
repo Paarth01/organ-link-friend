@@ -2,7 +2,7 @@
 
 **A real-time organ donation & matching platform** — bridging donors, recipients, and hospitals through faster matching, transparent tracking, and AI-assisted decision support.
 
-> Repository: [Paarth01/organlink-aid](https://github.com/Paarth01/organlink-aid)
+> Repository: [Paarth01/organ-link-friend](https://github.com/Paarth01/organ-link-friend)
 
 ---
 
@@ -121,7 +121,7 @@ user_roles (admin · hospital · donor · recipient · user)
 | `donors` | Donor registry entries | `user_id`, `full_name`, `blood_type`, `organ`, `age`, `city`, `hospital`, `status` |
 | `recipients` | Recipient registry entries | `user_id`, `full_name`, `blood_type`, `organ_needed`, `urgency`, `status` |
 | `matches` | One row per proposed pairing | `donor_id`, `recipient_id`, `hospital_name`, `status`, `created_by`, `UNIQUE(donor_id, recipient_id)` |
-| `notifications` | Per-user in-app notifications | `user_id`, `title`, `body`, `read` |
+| `notifications` | Per-user in-app notifications | `user_id`, `title`, `message`, `link`, `read` |
 | `donation_history` | Permanent record of completed transplants | `match_id`, donor/recipient snapshot, `hospital`, `completed_at` |
 
 Every table has **Row-Level Security enabled** with scoped policies (see [Security Model](#security-model)).
@@ -138,13 +138,13 @@ Compatibility is determined in `src/lib/organ.ts`:
 2. **ABO blood-type compatibility** — standard transplant rules: `O-` donates to everyone, `AB+` receives from everyone, otherwise group compatibility per direction.
 3. **Pipeline de-duplication** — pairs already present in the `matches` table are excluded from suggestions.
 
-The rule-based engine surfaces up to **20 candidate pairings** on the Matches page; urgency, geography (same city / same hospital) are weighted heuristics.
+The rule-based engine lists up to **20 compatible pairings** on the Matches page, in registry order. It filters only; it does not rank by urgency or location. Urgency and geography are weighed only by the AI Match Assistant below.
 
 ## AI Match Assistant
 
 The **AI Match Assistant** on the Matches page lets a transplant coordinator describe a case in plain English (10–4,000 characters) and receive AI-ranked pairing suggestions.
 
-- **Server function:** `src/lib/ai-match.functions.ts` (`suggestMatches`) — a Zod-validated, authenticated server function that sends the case description plus the current donor and recipient lists (up to 200 each) to the model.
+- **Server function:** `src/lib/ai-match.functions.ts` (`suggestMatches`) — a Zod-validated server function, guarded by `requireExternalAuth` (`src/integrations/external/auth-middleware.ts`, which verifies the caller's Supabase access token), that sends the case description plus the current donor and recipient lists (up to 200 each) to the model.
 - **Model:** OpenAI `gpt-6-astra` through the Lovable AI Gateway with structured JSON output (`Output.object` schema) and low reasoning effort.
 - **Guardrails baked into the prompt:** the model may only reference IDs from the provided lists (exact copies), the organ must match, ABO compatibility must hold, higher urgency and closer geography are favoured, at most 5 pairings ranked best-first, and it must return an empty list with an explanation when nothing is plausible.
 - **Output:** `{ summary, suggestions[] }` where each suggestion carries `confidence` (0–100), `rationale`, and `concerns`. Failed or invalid generations degrade to a friendly summary with zero suggestions.
@@ -162,25 +162,19 @@ The **AI Match Assistant** on the Matches page lets a transplant coordinator des
 ### Local development
 
 ```sh
-git clone https://github.com/Paarth01/organlink-aid
-cd organlink-aid
+git clone https://github.com/Paarth01/organ-link-friend
+cd organ-link-friend
 npm install
 npm run dev
 ```
 
 The app runs at `http://localhost:5173` (Vite dev server).
 
-### Environment variables
+### Configuration
 
-`.env` (auto-managed on Lovable):
+Sign-in and all data go through `src/integrations/external/client.ts`. Its Supabase project URL and publishable key are constants in that file, not environment variables. The publishable key is safe to ship to browsers, because row-level security protects the data. To use your own Supabase project, edit those two constants.
 
-```env
-VITE_SUPABASE_URL=<your-project-url>
-VITE_SUPABASE_PUBLISHABLE_KEY=<your-publishable-key>
-VITE_SUPABASE_PROJECT_ID=<your-project-id>
-```
-
-The Supabase client lives in `src/integrations/external/client.ts` and points at whichever project these variables describe.
+The `VITE_SUPABASE_*` variables in `.env` are managed by Lovable. They configure only the generated Lovable Cloud client in `src/integrations/supabase/`, which the app's pages do not use. The AI Match Assistant also needs `LOVABLE_API_KEY` set on the server.
 
 ## Database Setup
 

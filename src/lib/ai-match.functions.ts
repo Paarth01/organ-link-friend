@@ -4,6 +4,7 @@ import { streamText, Output, NoObjectGeneratedError } from "ai";
 import { z } from "zod";
 
 import { createLovableAiGatewayRunIdFetch } from "./ai-gateway.server";
+import { requireExternalAuth } from "@/integrations/external/auth-middleware";
 
 const CandidateDonor = z.object({
   id: z.string(),
@@ -64,6 +65,7 @@ Rules:
 - You provide decision support only; a clinician makes the final call. Never invent patients.`;
 
 export const suggestMatches = createServerFn({ method: "POST" })
+  .middleware([requireExternalAuth])
   .inputValidator((input: unknown) => Input.parse(input))
   .handler(async ({ data }) => {
     const key = process.env["LOVABLE_API_KEY"];
