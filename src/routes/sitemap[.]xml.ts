@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 
-const BASE_URL = "";
+const BASE_URL = "https://organ-link-friend.lovable.app";
 
 interface Entry { path: string; changefreq?: string; priority?: string }
 
