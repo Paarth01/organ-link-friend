@@ -66,7 +66,7 @@ Rules:
 
 export const suggestMatches = createServerFn({ method: "POST" })
   .middleware([requireExternalAuth])
-  .inputValidator((input: unknown) => Input.parse(input))
+  .validator((input: unknown) => Input.parse(input))
   .handler(async ({ data }) => {
     const key = process.env["LOVABLE_API_KEY"];
     if (!key) throw new Error("AI is not configured for this project.");
